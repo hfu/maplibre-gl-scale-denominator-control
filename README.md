@@ -20,10 +20,10 @@ import { Map } from "maplibre-gl";
 import { ScaleDenominatorControl } from "maplibre-gl-scale-denominator-control";
 
 const map = new Map({ ...options, hash: false });
-map.addControl(new ScaleDenominatorControl({ mode: "scale" }), "bottom-left");
+map.addControl(new ScaleDenominatorControl(), "bottom-left");
 ```
 
-The control shows `1:25,000` in scale mode and `z 13.00` in zoom mode. Clicking it switches the mode and rewrites the URL at the current camera. The display updates on `moveend`. Removing the control detaches the hash handling and leaves the current hash in place.
+The control shows the scale denominator, for example `1:25,000`. Clicking it snaps the camera to the nearest round scale denominator (1, 2, 2.5, 5 times a power of ten) and rewrites the URL. The display updates on `moveend`. Removing the control detaches the hash handling and leaves the current hash in place.
 
 The lower-level `attachScaleHash` API is also exported for use without the control:
 
