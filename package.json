@@ -31,11 +31,13 @@
     "build": "vite build && tsc -p tsconfig.build.json",
     "build:example": "vite build -c vite.config.example.ts",
     "typecheck": "tsc --noEmit",
-    "test": "npm run test:unit && npm run test:browser",
+    "test": "npm run test:unit",
     "test:unit": "vitest run",
     "test:browser": "node tests/browser.mjs",
-    "test:pages": "node tests/pages.mjs",
-    "prepare": "npm run build"
+    "test:pages": "node tests/pages-smoke.mjs",
+    "prepare": "npm run build",
+    "test:all": "npm run test:unit && npm run test:browser && npm run test:pages:browser",
+    "test:pages:browser": "node tests/pages.mjs"
   },
   "main": "./build/index.umd.cjs",
   "module": "./build/index.js",
