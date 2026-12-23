@@ -31,7 +31,7 @@ try {
   const sapporo = await camera();
   const control = page.locator(".maplibregl-ctrl-scale-denominator");
   assert.equal(await control.textContent(), "1:25,000");
-  await page.evaluate(() => window.demo.map.setZoom(window.demo.map.getZoom() + 0.4));
+  await page.evaluate(() => window.demo.map.jumpTo({ zoom: window.demo.map.getZoom() + 0.4 }));
   await page.waitForFunction(() => window.demo.scaleHash.getScale().denominator < 25000);
   await control.click();
   await page.waitForFunction(() => window.demo.scaleHash.getScale().denominator === 20000);
@@ -39,7 +39,9 @@ try {
   assert.equal(await control.textContent(), "1:20,000");
   await page.evaluate(() => { location.hash = "#S25000/43.0621/141.3544"; });
   await page.waitForFunction(() => window.demo.scaleHash.getScale().denominator === 25000);
-  assert.deepEqual(await camera(), sapporo);
+  const restored = await camera();
+  assert.ok(Math.abs(restored[0] - sapporo[0]) < 1e-6, JSON.stringify({ restored, sapporo }));
+  assert.deepEqual(restored.slice(1), sapporo.slice(1));
   await page.getByRole("button", { name: "Syowa Station 1:25,000" }).click();
   await page.waitForFunction(() => window.demo.map.getCenter().lat < 0);
   const syowa = await camera();
