@@ -1,5 +1,5 @@
 import { parseHash, writeHash, type HashView } from "./hash.js";
-import { denominator, metersPerPx, STANDARD_PIXEL_METERS, zoomForDenominator, type Point, type Unproject } from "./scale.js";
+import { denominator, metersPerPx, nearestRoundDenominator, STANDARD_PIXEL_METERS, zoomForDenominator, type Point, type Unproject } from "./scale.js";
 import type { Coordinate } from "./ellipsoid.js";
 
 export type ScaleHashMode = "scale" | "zoom";
@@ -72,6 +72,16 @@ export function bindCameraHash(camera: CameraAdapter, location: HashLocation, in
       commit();
     },
     getScale: () => sampleScale(camera, pixelMeters),
+    snapToRoundScale() {
+      if (!attached) return;
+      mode = "scale";
+      const view = camera.getCamera();
+      const target = nearestRoundDenominator(sampleScale(camera, pixelMeters).denominator);
+      applying = true;
+      try { applyView(camera, { ...view, denominator: target }, pixelMeters); }
+      finally { applying = false; }
+      commit();
+    },
     detach() {
       if (!attached) return;
       attached = false;
