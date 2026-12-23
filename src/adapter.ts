@@ -24,7 +24,7 @@ function sampleScale(camera: CameraAdapter, pixelMeters: number) {
 
 function applyView(camera: CameraAdapter, view: HashView, pixelMeters: number) {
   const next = { ...view, zoom: camera.getCamera().zoom, bearing: view.bearing ?? 0, pitch: view.pitch ?? 0 };
-  if ("zoom" in view) {
+  if (!("denominator" in view)) {
     camera.jumpTo({ ...next, zoom: view.zoom });
     return;
   }
