@@ -1,11 +1,13 @@
 import type { IControl, Map } from "maplibre-gl";
-import { attachScaleHash, type ScaleHashOptions } from "./index.js";
+import { attachScaleHash, type ScaleHashOptions } from "maplibre-gl-scale-hash";
+import { nearestRoundDenominator } from "./round.js";
 
 export type ScaleDenominatorControlOptions = Omit<ScaleHashOptions, "mode">;
 
 /**
  * A MapLibre control that shows the scale denominator (for example
- * `1:25,000`) and keeps the camera in the URL hash as `#S25000/...`.
+ * `1:25,000`). Scale measurement and the URL hash (`#S25000/...`) are those of
+ * maplibre-gl-scale-hash, which the control attaches to the map.
  *
  * Clicking the control snaps the camera to the nearest round scale
  * denominator (1, 2, 2.5, 5 times a power of ten). The display updates
@@ -37,10 +39,7 @@ export class ScaleDenominatorControl implements IControl {
     button.style.padding = "0 8px";
     button.style.font = "12px/29px system-ui, sans-serif";
     button.style.whiteSpace = "nowrap";
-    button.addEventListener("click", () => {
-      this.#scaleHash?.snapToRoundScale();
-      this.#render();
-    });
+    button.addEventListener("click", () => this.snapToRoundScale());
     container.append(button);
     this.#container = container;
     this.#button = button;
@@ -68,7 +67,7 @@ export class ScaleDenominatorControl implements IControl {
   /** Snap the camera to the nearest round scale denominator. */
   snapToRoundScale() {
     if (!this.#scaleHash) throw new Error("ScaleDenominatorControl is not added to a map");
-    this.#scaleHash.snapToRoundScale();
+    this.#scaleHash.setScale(nearestRoundDenominator(this.#scaleHash.getScale().denominator));
     this.#render();
   }
 
