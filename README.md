@@ -2,6 +2,8 @@
 
 A [MapLibre GL JS](https://maplibre.org/) control that shows the scale denominator, for example `1:25,000`. Clicking it goes to the nearest round scale (1, 2, 2.5 or 5 times a power of ten).
 
+[Demo](https://hfu.github.io/maplibre-gl-scale-denominator-control/)
+
 The work is divided between two packages:
 
 - [maplibre-gl-scale-hash](https://github.com/hfu/maplibre-gl-scale-hash) measures the scale and keeps the camera in the URL hash, for example `#S25000/43.0621/141.3544`. See it for the hash format and for [tilted maps, globe projection and terrain](https://github.com/hfu/maplibre-gl-scale-hash/blob/main/documents/scale-and-projections.md).
@@ -26,9 +28,26 @@ const map = new Map({ ...options, hash: false });
 map.addControl(new ScaleDenominatorControl(), "bottom-left");
 ```
 
-The display updates on `moveend`. Adding the control attaches the hash handling to the map; removing it detaches it and leaves the current hash in place. Keep MapLibre's built-in hash disabled on this map. Use one controller per window: do not add two controls, or a control and `attachScaleHash` of your own, to maps in the same window.
+The display updates on `moveend`. Adding the control attaches the hash handling to the map; removing it detaches it and leaves the current hash in place. Keep MapLibre's built-in hash disabled on this map. Use one controller per window: do not add two controls, or a control and `attachScaleHash` of your own, to maps in the same window. The package works with MapLibre GL JS 5 and 6 (peer dependency); load MapLibre's stylesheet as usual.
 
-To use the URL hash without the control, use maplibre-gl-scale-hash directly.
+To use the URL hash without the control, use [maplibre-gl-scale-hash](https://github.com/hfu/maplibre-gl-scale-hash) directly.
+
+## API
+
+`new ScaleDenominatorControl(options?)` is a MapLibre `IControl`.
+
+| Member | Effect |
+| --- | --- |
+| `getScale()` | `{ denominator, metersPerCssPixel }` at the centre of the view. |
+| `snapToRoundScale()` | What a click does: zooms to the nearest round scale, keeping centre, bearing and pitch. |
+
+Both throw an `Error` while the control is not on a map. Also exported: `nearestRoundDenominator(value)`, the rounding rule (nearest in log space, `RangeError` below 1), and the type `ScaleDenominatorControlOptions`.
+
+The button has the class `maplibregl-ctrl-scale-denominator`, inside a standard `maplibregl-ctrl-group`. It takes its colour from the page, so a dark theme needs, for example:
+
+```css
+.maplibregl-ctrl-group button.maplibregl-ctrl-scale-denominator { color: #eee; }
+```
 
 ## Options
 
@@ -47,10 +66,11 @@ The demo uses OpenStreetMap raster tiles and includes presets for Sapporo and Sy
 
 ```sh
 npm run typecheck
-npm test
+npm test              # unit test of the rounding rule
 npm run build
 npm run build:example
-npm run test:pages
+npm run test:pages    # built package and demo site, without a browser
+npm run test:all      # unit, control and demo tests in a browser
 ```
 
 Browser tests are not part of CI; run them locally with `npx playwright install chromium` and `npm run test:all`. Set `CHROMIUM_PATH` to use an existing Chromium executable. The library build in `build/` contains the ESM and UMD bundles and TypeScript declarations. The static demo is generated in `docs/`. The Pages workflow publishes that artifact using the GitHub Actions publishing source. See [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
