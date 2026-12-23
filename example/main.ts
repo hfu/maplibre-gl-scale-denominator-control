@@ -1,7 +1,7 @@
 import { Map, NavigationControl, ScaleControl, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { attachScaleHash, ScaleDenominatorControl } from "../src/index.ts";
+import { ScaleDenominatorControl } from "../src/index.ts";
 
 setWorkerUrl(workerUrl);
 const params = new URLSearchParams(location.search);
@@ -29,7 +29,6 @@ map.addControl(new ScaleControl({ maxWidth: 140 }), "bottom-left");
 map.once("load", () => {
   const scaleControl = new ScaleDenominatorControl({ dpi });
   map.addControl(scaleControl, "bottom-left");
-  const scaleHash = scaleControl;
   const url = document.querySelector<HTMLAnchorElement>("#camera-url")!;
   const tilt = document.querySelector<HTMLButtonElement>("#tilt")!;
   function updateReadout() {
@@ -56,7 +55,7 @@ map.once("load", () => {
   });
 
   if (import.meta.env.MODE === "test") {
-    Object.assign(window, { demo: { map, scaleHash, scaleControl, attachScaleHash } });
+    Object.assign(window, { demo: { map, scaleControl } });
   }
 
   map.addSource("osm", {

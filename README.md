@@ -1,8 +1,13 @@
 # maplibre-gl-scale-denominator-control
 
-A [MapLibre GL JS](https://maplibre.org/) control that shows the scale denominator, for example `1:25,000`, and shares the camera in the URL hash, for example `#S25000/43.0621/141.3544`.
+A [MapLibre GL JS](https://maplibre.org/) control that shows the scale denominator, for example `1:25,000`. Clicking it goes to the nearest round scale (1, 2, 2.5 or 5 times a power of ten).
 
-The same hash opens the map at the same reference scale at different latitudes. The zoom mode uses ordinary MapLibre camera notation. Switching modes rewrites the URL at the current camera position.
+[Demo](https://hfu.github.io/maplibre-gl-scale-denominator-control/)
+
+The work is divided between two packages:
+
+- [maplibre-gl-scale-hash](https://github.com/hfu/maplibre-gl-scale-hash) measures the scale and keeps the camera in the URL hash, for example `#S25000/43.0621/141.3544`. See it for the hash format and for [tilted maps, globe projection and terrain](https://github.com/hfu/maplibre-gl-scale-hash/blob/main/documents/scale-and-projections.md).
+- This package is the control: the display and the click. It depends on the former and attaches it to the map.
 
 ## Use
 
@@ -23,29 +28,32 @@ const map = new Map({ ...options, hash: false });
 map.addControl(new ScaleDenominatorControl(), "bottom-left");
 ```
 
-The control shows the scale denominator, for example `1:25,000`. Clicking it snaps the camera to the nearest round scale denominator (1, 2, 2.5, 5 times a power of ten) and rewrites the URL. The display updates on `moveend`. Removing the control detaches the hash handling and leaves the current hash in place.
+The display updates on `moveend`. Adding the control attaches the hash handling to the map; removing it detaches it and leaves the current hash in place. Keep MapLibre's built-in hash disabled on this map. Use one controller per window: do not add two controls, or a control and `attachScaleHash` of your own, to maps in the same window. The package works with MapLibre GL JS 5 and 6 (peer dependency); load MapLibre's stylesheet as usual.
 
-The lower-level `attachScaleHash` API is also exported for use without the control:
+To use the URL hash without the control, use [maplibre-gl-scale-hash](https://github.com/hfu/maplibre-gl-scale-hash) directly.
 
-```ts
-import { attachScaleHash } from "maplibre-gl-scale-denominator-control";
+## API
 
-const scaleHash = attachScaleHash(map, { mode: "scale" });
-scaleHash.setMode("zoom");
-const { denominator, metersPerCssPixel } = scaleHash.getScale();
-scaleHash.detach();
+`new ScaleDenominatorControl(options?)` is a MapLibre `IControl`.
+
+| Member | Effect |
+| --- | --- |
+| `getScale()` | `{ denominator, metersPerCssPixel }` at the centre of the view. |
+| `snapToRoundScale()` | What a click does: zooms to the nearest round scale, keeping centre, bearing and pitch. |
+
+Both throw an `Error` while the control is not on a map. Also exported: `nearestRoundDenominator(value)`, the rounding rule (nearest in log space, `RangeError` below 1), and the type `ScaleDenominatorControlOptions`.
+
+The button has the class `maplibregl-ctrl-scale-denominator`, inside a standard `maplibregl-ctrl-group`. It takes its colour from the page, so a dark theme needs, for example:
+
+```css
+.maplibregl-ctrl-group button.maplibregl-ctrl-scale-denominator { color: #eee; }
 ```
-
-Keep MapLibre's built-in hash disabled on this map. Both modes read ordinary unnamed zoom hashes and scale hashes with `S` or `s`. Scale mode writes uppercase `S`. The extension updates the URL using `history.replaceState` after `moveend` or a mode change. Use one controller per window: do not add two controls, or a control and an `attachScaleHash` controller, to maps in the same window. Detaching leaves the current hash in place. Removing the map also detaches the controller.
 
 ## Options
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `mode` | `"scale"` | Writes a scale denominator. Set `"zoom"` for ordinary MapLibre camera notation. |
 | `dpi` | 0.28 mm reference pixel | Sets the reference pixel to `0.0254 / dpi` meters. Use the same reference DPI on both ends when sharing a URL between deployments. |
-
-Scale is measured horizontally at the center of the viewport on GRS80. It is a reference scale based on the pixel size above. See [scale and projections](documents/scale-and-projections.md) for tilted maps, globe projection, and terrain.
 
 ## Develop
 
@@ -58,10 +66,11 @@ The demo uses OpenStreetMap raster tiles and includes presets for Sapporo and Sy
 
 ```sh
 npm run typecheck
-npm test
+npm test              # unit test of the rounding rule
 npm run build
 npm run build:example
-npm run test:pages
+npm run test:pages    # built package and demo site, without a browser
+npm run test:all      # unit, control and demo tests in a browser
 ```
 
 Browser tests are not part of CI; run them locally with `npx playwright install chromium` and `npm run test:all`. Set `CHROMIUM_PATH` to use an existing Chromium executable. The library build in `build/` contains the ESM and UMD bundles and TypeScript declarations. The static demo is generated in `docs/`. The Pages workflow publishes that artifact using the GitHub Actions publishing source. See [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
@@ -70,4 +79,4 @@ The package is marked private to keep it off the npm registry. GitHub installs r
 
 ## License
 
-The original ScaleHash code and documentation are dedicated to the public domain under [CC0 1.0 Universal](LICENSE). The static demo also includes the separate license notices for bundled dependencies, including MapLibre GL JS.
+The code and documentation are dedicated to the public domain under [CC0 1.0 Universal](LICENSE). The static demo also includes the separate license notices for bundled dependencies, including MapLibre GL JS.

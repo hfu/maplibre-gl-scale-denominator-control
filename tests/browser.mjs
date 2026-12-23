@@ -20,86 +20,59 @@ try {
     }));
   }
   await stubRaster(page);
-  const osm = page.waitForResponse(response => response.url().startsWith("https://tile.openstreetmap.org/") && response.ok());
   await page.goto(`${base}#s25000/43.0621/141.3544`);
-  await page.waitForFunction(() => window.demo?.scaleHash.getScale().denominator === 25000);
-  await osm;
-  const camera = () => page.evaluate(() => {
-    const { map } = window.demo;
-    return [map.getZoom(), map.getCenter().lng, map.getCenter().lat, map.getBearing(), map.getPitch()];
-  });
-  const sapporo = await camera();
+  await page.waitForFunction(() => window.demo?.scaleControl.getScale().denominator === 25000);
   const control = page.locator(".maplibregl-ctrl-scale-denominator");
+  const hash = () => new URL(page.url()).hash;
   assert.equal(await control.textContent(), "1:25,000");
+  assert.equal(hash(), "#S25000/43.0621/141.3544");
+
+  // the display follows the camera, and a click goes to the nearest round scale
   await page.evaluate(() => window.demo.map.jumpTo({ zoom: window.demo.map.getZoom() + 0.4 }));
-  await page.waitForFunction(() => window.demo.scaleHash.getScale().denominator < 25000);
+  await page.waitForFunction(() => window.demo.scaleControl.getScale().denominator < 25000);
   await control.click();
-  await page.waitForFunction(() => window.demo.scaleHash.getScale().denominator === 20000);
-  assert.equal(new URL(page.url()).hash, "#S20000/43.0621/141.3544");
+  await page.waitForFunction(() => window.demo.scaleControl.getScale().denominator === 20000);
   assert.equal(await control.textContent(), "1:20,000");
-  await page.evaluate(() => { location.hash = "#S25000/43.0621/141.3544"; });
-  await page.waitForFunction(() => window.demo.scaleHash.getScale().denominator === 25000);
-  const restored = await camera();
-  assert.ok(Math.abs(restored[0] - sapporo[0]) < 1e-6, JSON.stringify({ restored, sapporo }));
-  assert.deepEqual(restored.slice(1), sapporo.slice(1));
-  await page.getByRole("button", { name: "Syowa Station 1:25,000" }).click();
-  await page.waitForFunction(() => window.demo.map.getCenter().lat < 0);
-  const syowa = await camera();
-  assert.ok(Math.abs(sapporo[0] - syowa[0]) > 1);
-  assert.equal(await page.evaluate(() => window.demo.scaleHash.getScale().denominator), 25000);
+  assert.equal(hash(), "#S20000/43.0621/141.3544");
 
-  const dpi = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await stubRaster(dpi);
-  await dpi.goto(`${base}?dpi=96#${sapporo[0]}/43.0621/141.3544`);
-  await dpi.waitForFunction(() => location.hash.startsWith("#S26457/"));
-  assert.ok(Math.abs(await dpi.evaluate(() => window.demo.map.getZoom()) - sapporo[0]) < 1e-10);
-  await dpi.evaluate(() => { location.hash = "#S25000/43.0621/141.3544/30/45"; });
-  await dpi.waitForFunction(() => window.demo.map.getPitch() === 45);
-  assert.equal(await dpi.evaluate(() => window.demo.scaleHash.getScale().denominator), 25000);
-  assert.equal(await dpi.evaluate(() => window.demo.map.getBearing()), 30);
-  const pitched = await dpi.evaluate(() => window.demo.scaleHash.getScale());
-
-  const globe = await browser.newPage();
-  await stubRaster(globe);
-  await globe.goto(`${base}?projection=globe#S50000000/43.0621/141.3544`);
-  await globe.waitForFunction(() => window.demo?.map.getProjection().type === "globe");
-  const globeScale = await globe.evaluate(() => window.demo.scaleHash.getScale());
-  assert.ok(Math.abs(globeScale.denominator - 50000000) <= 2, JSON.stringify({ globeScale, url: globe.url() }));
-  assert.equal(new URL(globe.url()).hash, `#S${globeScale.denominator}/43.0621/141.3544`);
-
-  // Mapbox RGB-DEM encoding for a synthetic level surface 100 m above sea level.
+  // tilted over terrain: the display, the click and the reopened URL agree
   const terrainPng = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 256;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "rgb(1,138,136)";
-    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      const v = 100100 + 100 * Math.abs(x - 128) + 100 * Math.abs(y - 128); // Mapbox RGB, 0.1 m steps: steep ridges
+      ctx.fillStyle = `rgb(${v >> 16},${(v >> 8) & 255},${v & 255})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
     return canvas.toDataURL("image/png").split(",")[1];
   });
-  await dpi.route("**/test-dem/*.png", route => route.fulfill({ contentType: "image/png", body: Buffer.from(terrainPng, "base64") }));
-  await dpi.evaluate(({ base }) => {
+  await page.route("**/ramp-dem/*.png", route => route.fulfill({ contentType: "image/png", body: Buffer.from(terrainPng, "base64") }));
+  await page.evaluate(base => {
     const { map } = window.demo;
-    map.addSource("dem", { type: "raster-dem", tiles: [base + "test-dem/{z}-{x}-{y}.png"], tileSize: 256 });
+    map.addSource("dem", { type: "raster-dem", tiles: [base + "ramp-dem/{z}-{x}-{y}.png"], tileSize: 256, maxzoom: 13 });
     map.setTerrain({ source: "dem" });
-  }, { base });
-  await dpi.waitForFunction(() => Math.abs(window.demo.map.queryTerrainElevation(window.demo.map.getCenter()) - 100) < 0.1);
-  await dpi.evaluate(() => { location.hash = "#S20000/43.0621/141.3544/30/45"; });
-  await dpi.waitForFunction(() => window.demo.scaleHash.getScale().denominator === 20000);
-  const terrain = await dpi.evaluate(() => window.demo.scaleHash.getScale());
+    map.jumpTo({ zoom: 15.2, bearing: 35, pitch: 60 });
+  }, base);
+  await page.waitForFunction(() => window.demo.map.queryTerrainElevation(window.demo.map.getCenter()) > 1);
+  await control.click();
+  const shown = await control.textContent();
+  assert.equal(shown, "1:5,000");
+  assert.ok(hash().startsWith("#S5000/") && hash().endsWith("/35/60"), hash());
 
   const detach = await page.evaluate(() => {
-    const { map, scaleControl, attachScaleHash } = window.demo;
+    const { map, scaleControl } = window.demo;
     map.removeControl(scaleControl);
     const before = location.hash;
     map.setZoom(map.getZoom() - 0.5);
     const untouched = location.hash === before;
-    const next = attachScaleHash(map, { mode: "zoom" });
+    map.addControl(scaleControl, "bottom-left"); // can be added again
     map.remove();
-    return { untouched, mode: next.mode };
+    return untouched;
   });
-  assert.deepEqual(detach, { untouched: true, mode: "zoom" });
+  assert.equal(detach, true);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ sapporoZoom: sapporo[0], syowaZoom: syowa[0], pitched, globeScale, terrain }, null, 2));
+  console.log(`control browser test passed (${shown} under tilted terrain)`);
 } finally {
   await browser.close();
   await server.close();

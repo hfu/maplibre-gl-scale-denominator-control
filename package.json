@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Share a MapLibre GL JS camera using a scale denominator or a zoom level.",
+  "description": "A MapLibre GL JS control that shows the scale denominator, using maplibre-gl-scale-hash.",
   "exports": {
     ".": {
       "types": "./build/index.d.ts",
@@ -15,6 +15,9 @@
     "build",
     "README.md"
   ],
+  "dependencies": {
+    "maplibre-gl-scale-hash": "github:hfu/maplibre-gl-scale-hash#dd2defe9330ff7cd0373e6f3cc7000925857e200"
+  },
   "peerDependencies": {
     "maplibre-gl": "^5.0.0 || ^6.0.0"
   },

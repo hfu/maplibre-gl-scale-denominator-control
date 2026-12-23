@@ -3,11 +3,11 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { chromium } from "playwright";
 import { preview } from "vite";
-import { attachScaleHash } from "maplibre-gl-scale-denominator-control";
+import { ScaleDenominatorControl } from "maplibre-gl-scale-denominator-control";
 
-assert.equal(typeof attachScaleHash, "function");
+assert.equal(typeof ScaleDenominatorControl, "function");
 const require = createRequire(import.meta.url);
-assert.equal(typeof require("maplibre-gl-scale-denominator-control").attachScaleHash, "function");
+assert.equal(typeof require("maplibre-gl-scale-denominator-control").ScaleDenominatorControl, "function");
 
 const path = "/maplibre-gl-scale-denominator-control/";
 const server = await preview({

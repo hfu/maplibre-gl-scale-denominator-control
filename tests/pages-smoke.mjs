@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { preview } from "vite";
-import { attachScaleHash } from "maplibre-gl-scale-denominator-control";
+import { ScaleDenominatorControl } from "maplibre-gl-scale-denominator-control";
 
 // Browser-free smoke test for CI: checks the built package entry points,
 // the built site, its asset paths, and the license files. The full
 // browser check is tests/pages.mjs (npm run test:pages:browser).
-assert.equal(typeof attachScaleHash, "function");
+assert.equal(typeof ScaleDenominatorControl, "function");
 const require = createRequire(import.meta.url);
-assert.equal(typeof require("maplibre-gl-scale-denominator-control").attachScaleHash, "function");
+assert.equal(typeof require("maplibre-gl-scale-denominator-control").ScaleDenominatorControl, "function");
 
 const path = "/maplibre-gl-scale-denominator-control/";
 const server = await preview({

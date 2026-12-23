@@ -17,6 +17,8 @@
     label, .projection { display: inline-flex; align-items: center; gap: 4px; }
     button, select { border: 1px solid #9db0c0; color: #16253a; background: #f6f9fb; border-radius: 7px; padding: 5px 10px; font: inherit; cursor: pointer; }
     output { font-weight: 600; color: #155a52; }
+    .about { margin: 0; }
+    .about a { font: inherit; }
     #map { min-height: 60vh; }
   </style>
 </head>
@@ -24,6 +26,7 @@
 <main>
   <header>
     <h1>MapLibre GL Scale Denominator Control</h1>
+    <p class="about">The control at the bottom left shows the scale; click it for a round scale. <a href="https://github.com/hfu/maplibre-gl-scale-denominator-control">Source</a> · Built on <a href="https://hfu.github.io/maplibre-gl-scale-hash/">maplibre-gl-scale-hash</a></p>
     <div class="controls">
       <div class="projection">
         <label for="projection">Projection</label>
