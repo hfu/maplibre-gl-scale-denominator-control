@@ -50,11 +50,10 @@ try {
   const projection = page.getByRole("combobox", { name: "Projection", exact: true });
   assert.equal(await projection.inputValue(), "mercator");
   assert.deepEqual(await projection.locator("option").allTextContents(), ["Web Mercator", "Globe (adaptive)"]);
+  await page.evaluate(() => { location.hash = "#S23000/43.0621/141.3544"; });
+  await page.waitForFunction(() => document.querySelector(".maplibregl-ctrl-scale-denominator")?.textContent === "1:23,000");
   await control.click();
-  assert.match(new URL(page.url()).hash, /^#\d/);
-  assert.match(await control.textContent(), /^z \d+\.\d{2}$/);
-  await control.click();
-  assert.equal(new URL(page.url()).hash, "#S25000/43.0621/141.3544");
+  await page.waitForFunction(() => location.hash === "#S25000/43.0621/141.3544");
   assert.equal(await control.textContent(), "1:25,000");
   await projection.selectOption("globe");
   await page.waitForURL(url => url.searchParams.get("projection") === "globe");

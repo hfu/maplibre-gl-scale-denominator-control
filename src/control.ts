@@ -1,17 +1,16 @@
 import type { IControl, Map } from "maplibre-gl";
 import { attachScaleHash, type ScaleHashOptions } from "./index.js";
 
-export type ScaleDenominatorControlOptions = ScaleHashOptions;
+export type ScaleDenominatorControlOptions = Omit<ScaleHashOptions, "mode">;
 
 /**
  * A MapLibre control that shows the scale denominator (for example
- * `1:25,000`) and keeps the camera in the URL hash.
+ * `1:25,000`) and keeps the camera in the URL hash as `#S25000/...`.
  *
- * Clicking the control toggles between scale mode (`#S25000/...`) and
- * zoom mode (`#13/...`); the URL is rewritten at the current camera.
- * The display updates on `moveend`. One controller per window: do not
- * add two of these controls (or another ScaleHash controller) to maps
- * in the same window.
+ * Clicking the control snaps the camera to the nearest round scale
+ * denominator (1, 2, 2.5, 5 times a power of ten). The display updates
+ * on `moveend`. One controller per window: do not add two of these
+ * controls (or another ScaleHash controller) to maps in the same window.
  */
 export class ScaleDenominatorControl implements IControl {
   readonly #options: ScaleDenominatorControlOptions;
@@ -27,7 +26,7 @@ export class ScaleDenominatorControl implements IControl {
 
   onAdd(map: Map): HTMLElement {
     this.#map = map;
-    this.#scaleHash = attachScaleHash(map, this.#options);
+    this.#scaleHash = attachScaleHash(map, { ...this.#options, mode: "scale" });
     const document = map.getContainer().ownerDocument;
     const container = document.createElement("div");
     container.className = "maplibregl-ctrl maplibregl-ctrl-group";
@@ -39,8 +38,7 @@ export class ScaleDenominatorControl implements IControl {
     button.style.font = "12px/29px system-ui, sans-serif";
     button.style.whiteSpace = "nowrap";
     button.addEventListener("click", () => {
-      if (!this.#scaleHash) return;
-      this.#scaleHash.setMode(this.#scaleHash.mode === "scale" ? "zoom" : "scale");
+      this.#scaleHash?.snapToRoundScale();
       this.#render();
     });
     container.append(button);
@@ -67,19 +65,18 @@ export class ScaleDenominatorControl implements IControl {
     return this.#scaleHash.getScale();
   }
 
-  get mode() {
-    return this.#scaleHash?.mode ?? this.#options.mode ?? "scale";
+  /** Snap the camera to the nearest round scale denominator. */
+  snapToRoundScale() {
+    if (!this.#scaleHash) throw new Error("ScaleDenominatorControl is not added to a map");
+    this.#scaleHash.snapToRoundScale();
+    this.#render();
   }
 
   #render() {
-    if (!this.#button || !this.#scaleHash || !this.#map) return;
+    if (!this.#button || !this.#scaleHash) return;
     const { denominator } = this.#scaleHash.getScale();
-    this.#button.textContent = this.#scaleHash.mode === "scale"
-      ? `1:${denominator.toLocaleString("en-US")}`
-      : `z ${this.#map.getZoom().toFixed(2)}`;
-    this.#button.title = this.#scaleHash.mode === "scale"
-      ? "Scale denominator. Click to switch the URL to zoom."
-      : "Zoom level. Click to switch the URL to scale denominator.";
+    this.#button.textContent = `1:${denominator.toLocaleString("en-US")}`;
+    this.#button.title = "Scale denominator. Click to snap to the nearest round scale.";
     this.#button.setAttribute("aria-label", this.#button.title);
   }
 }

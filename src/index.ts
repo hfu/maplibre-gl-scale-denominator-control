@@ -3,7 +3,7 @@ import { bindCameraHash, type ScaleHashMode } from "./adapter.js";
 import { STANDARD_PIXEL_METERS } from "./scale.js";
 
 export type { ScaleHashMode } from "./adapter.js";
-export { STANDARD_PIXEL_METERS } from "./scale.js";
+export { nearestRoundDenominator, STANDARD_PIXEL_METERS } from "./scale.js";
 
 const linkedWindows = new WeakSet<Window>();
 
@@ -61,6 +61,7 @@ export function attachScaleHash(map: Map, { mode = "scale", dpi }: ScaleHashOpti
     get mode() { return controller.mode; },
     setMode: controller.setMode,
     getScale: controller.getScale,
+    snapToRoundScale: controller.snapToRoundScale,
     detach,
   };
 }

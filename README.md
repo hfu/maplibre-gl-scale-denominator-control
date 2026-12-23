@@ -20,10 +20,10 @@ import { Map } from "maplibre-gl";
 import { ScaleDenominatorControl } from "maplibre-gl-scale-denominator-control";
 
 const map = new Map({ ...options, hash: false });
-map.addControl(new ScaleDenominatorControl({ mode: "scale" }), "bottom-left");
+map.addControl(new ScaleDenominatorControl(), "bottom-left");
 ```
 
-The control shows `1:25,000` in scale mode and `z 13.00` in zoom mode. Clicking it switches the mode and rewrites the URL at the current camera. The display updates on `moveend`. Removing the control detaches the hash handling and leaves the current hash in place.
+The control shows the scale denominator, for example `1:25,000`. Clicking it snaps the camera to the nearest round scale denominator (1, 2, 2.5, 5 times a power of ten) and rewrites the URL. The display updates on `moveend`. Removing the control detaches the hash handling and leaves the current hash in place.
 
 The lower-level `attachScaleHash` API is also exported for use without the control:
 
@@ -57,7 +57,6 @@ npm run dev
 The demo uses OpenStreetMap raster tiles and includes presets for Sapporo and Syowa Station. Add `?dpi=96` to try a different reference DPI.
 
 ```sh
-npx playwright install chromium
 npm run typecheck
 npm test
 npm run build
@@ -65,7 +64,7 @@ npm run build:example
 npm run test:pages
 ```
 
-Set `CHROMIUM_PATH` to use an existing Chromium executable. The library build in `build/` contains the ESM and UMD bundles and TypeScript declarations. The static demo is generated in `docs/`. The Pages workflow publishes that artifact using the GitHub Actions publishing source. See [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+Browser tests are not part of CI; run them locally with `npx playwright install chromium` and `npm run test:all`. Set `CHROMIUM_PATH` to use an existing Chromium executable. The library build in `build/` contains the ESM and UMD bundles and TypeScript declarations. The static demo is generated in `docs/`. The Pages workflow publishes that artifact using the GitHub Actions publishing source. See [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
 The package is marked private to keep it off the npm registry. GitHub installs remain available.
 
