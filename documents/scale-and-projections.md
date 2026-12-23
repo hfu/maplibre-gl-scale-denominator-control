@@ -2,7 +2,7 @@
 
 ScaleHash unprojects two points half a CSS pixel to the left and right of the viewport center. It measures their local horizontal distance on GRS80 using the meridional and prime-vertical radii of curvature. The reference scale denominator is that distance divided by the reference pixel size, rounded to a positive integer. A screen's physical pixel size can differ from the reference pixel size.
 
-Use `#S{denominator}/{latitude}/{longitude}[/{bearing}/{pitch}]`. Changing the output mode keeps the current camera. Opening a scale hash solves for the camera zoom. If the requested scale exceeds the camera's zoom limits, the URL reflects the scale the camera reaches.
+Use `#S{denominator}/{latitude}/{longitude}[/{bearing}/{pitch}]`. Positions are written with as many decimals as keep the centre within half a pixel at the current zoom, the zoom with two, the bearing with one and the pitch as a whole number, as MapLibre GL JS does in its own hash. Changing the output mode keeps the current camera. Opening a scale hash solves for the camera zoom. If the requested scale exceeds the camera's zoom limits, the URL reflects the scale the camera reaches.
 
 ## Why the demo calls this setting Projection
 
@@ -12,7 +12,9 @@ The selector configures the rendering projection in the MapLibre style. The name
 
 ## Tilt, globe, and terrain
 
-The extension uses the geographic coordinates returned by MapLibre for the two sampled pixels. The sample describes the horizontal scale at the center. The vertical scale can differ, especially on a tilted map. With a terrain source, the sample measures the horizontal ellipsoidal distance between the two ground hits. Follow the surface of the terrain for applications that require slope distance.
+The extension uses the geographic coordinates returned by MapLibre for the two sampled pixels. The sample describes the horizontal scale at the center. The vertical scale can differ, especially on a tilted map. With a terrain source and a view from straight above, the sample measures the horizontal ellipsoidal distance between the two ground hits. Follow the surface of the terrain for applications that require slope distance.
+
+With terrain **and** a tilted camera (Web Mercator), the scale is not sampled: it is computed from the camera, as the length on the parallel through the view centre at this zoom, turned by the bearing. Sampling misleads there: on a slope that crosses the view, the two hits lie at different depths, and that difference is counted as distance (up to 35% at 60° of pitch over mountains in Hokkaido); before the elevation tiles have arrived the hits are on the ellipsoid instead. A hash written from such a sample did not reopen its view. The computed value does not depend on the terrain. Globe projection keeps sampling.
 
 Attach after the initial map size and projection are set. To match loaded terrain on the first view, attach after the initial elevation data is ready. When the scale solver reaches the iteration limit, it reports the rounded denominator of the view it achieved.
 

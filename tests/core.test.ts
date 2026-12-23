@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { radii, localDistance } from "../src/ellipsoid.ts";
-import { CSS_PIXEL_METERS, STANDARD_PIXEL_METERS, denominator, nearestRoundDenominator } from "../src/scale.ts";
+import { CSS_PIXEL_METERS, STANDARD_PIXEL_METERS, cameraMetersPerPx, denominator, metersPerPx, nearestRoundDenominator } from "../src/scale.ts";
 import { bindCameraHash, type CameraAdapter } from "../src/adapter.ts";
 import { parseHash, writeHash } from "../src/hash.ts";
 
@@ -80,4 +80,27 @@ test("nearest round denominator snaps in log space", () => {
   assert.equal(nearestRoundDenominator(19000), 20000);
   assert.equal(nearestRoundDenominator(900), 1000);
   assert.equal(nearestRoundDenominator(60000000), 50000000);
+});
+
+test("camera scale equals the sampled scale of a flat view from above, at any bearing", () => {
+  for (const [lat, zoom, bearing] of [[0, 3, 0], [43.0621, 12.8, 35], [-69, 16, -120]]) {
+    const R = 6378137, rad = Math.PI / 180, world = 512 * 2 ** zoom;
+    const y0 = R * Math.log(Math.tan(Math.PI / 4 + lat * rad / 2)), perPx = 2 * Math.PI * R / world;
+    // Web Mercator, turned by the bearing: screen x points to (cos, -sin) in (east, north).
+    const unproject = ({ x, y }: { x: number; y: number }) => {
+      const east = (x * Math.cos(bearing * rad) - y * Math.sin(bearing * rad)) * perPx;
+      const north = (-x * Math.sin(bearing * rad) - y * Math.cos(bearing * rad)) * perPx;
+      return { lng: east / R / rad, lat: (2 * Math.atan(Math.exp((y0 + north) / R)) - Math.PI / 2) / rad };
+    };
+    const sampled = metersPerPx(unproject, { x: 0, y: 0 });
+    assert.ok(Math.abs(cameraMetersPerPx(lat, zoom, bearing) / sampled - 1) < 1e-4, `${lat} ${zoom} ${bearing}`);
+  }
+});
+
+test("positions, zoom, bearing and pitch are rounded as in MapLibre's hash", () => {
+  const view = { lat: 43.062098765432, lng: 141.354412345678, bearing: 35.04999, pitch: 59.6 };
+  assert.equal(writeHash({ ...view, zoom: 14.2034567 }), "#14.2/43.0621/141.35441/35/60");
+  assert.equal(writeHash({ ...view, zoom: 14.2034567, denominator: 10830 }), "#S10830/43.0621/141.35441/35/60");
+  assert.equal(writeHash({ ...view, zoom: 3.21, bearing: 0, pitch: 0 }), "#3.21/43.06/141.35");
+  assert.equal(writeHash({ ...view, zoom: 0, bearing: 0, pitch: 0.2 }), "#0/43.1/141.4");
 });
