@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { radii, localDistance } from "../src/ellipsoid.ts";
-import { CSS_PIXEL_METERS, STANDARD_PIXEL_METERS, denominator } from "../src/scale.ts";
+import { CSS_PIXEL_METERS, STANDARD_PIXEL_METERS, denominator, nearestRoundDenominator } from "../src/scale.ts";
 import { bindCameraHash, type CameraAdapter } from "../src/adapter.ts";
 import { parseHash, writeHash } from "../src/hash.ts";
 
@@ -72,4 +72,12 @@ test("standard pixel and CSS reference pixel", () => {
   assert.equal(denominator(mpp, CSS_PIXEL_METERS), 26457);
   assert.deepEqual(parseHash("#-1/43/141/20"), { zoom: -1, lat: 43, lng: 141, bearing: 20, pitch: 0 });
   assert.ok(parseHash(writeHash({ denominator: 25000, lng: 180, lat: 85.0511287798066 })));
+});
+
+test("nearest round denominator snaps in log space", () => {
+  assert.equal(nearestRoundDenominator(25000), 25000);
+  assert.equal(nearestRoundDenominator(23000), 25000);
+  assert.equal(nearestRoundDenominator(19000), 20000);
+  assert.equal(nearestRoundDenominator(900), 1000);
+  assert.equal(nearestRoundDenominator(60000000), 50000000);
 });
